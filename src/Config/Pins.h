@@ -224,6 +224,10 @@ constexpr size_t NumAuxChannels = NumSerialChannels - FirstAuxChannel;
 # define SUPPORT_MULTICAST_DISCOVERY	0
 #endif
 
+#ifndef SUPPORT_MODBUS_TCP
+# define SUPPORT_MODBUS_TCP		0				// Modbus TCP server on the wired Ethernet interface
+#endif
+
 #ifndef HAS_SBC_INTERFACE
 # define HAS_SBC_INTERFACE		0
 #endif

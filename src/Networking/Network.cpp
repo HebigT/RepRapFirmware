@@ -57,6 +57,10 @@
 #if SUPPORT_MULTICAST_DISCOVERY
 # include "MulticastDiscovery/MulticastResponder.h"
 #endif
+#if SUPPORT_MODBUS_TCP
+# include "ModbusTcp/ModbusTcpResponder.h"
+# include "ModbusTcp/ModbusTcpServer.h"
+#endif
 
 #if defined(DEBUG)
 constexpr size_t NetworkStackWords = 1000;				// needs to be enough to support rr_model
@@ -177,6 +181,9 @@ void Network::Init() noexcept
 # if SUPPORT_TELNET
 	telnetMutex.Create("Telnet");
 	TelnetResponder::InitStatic();
+# endif
+# if SUPPORT_MODBUS_TCP
+	ModbusTcpServer::Instance().Init();
 # endif
 
 # if defined(DUET_NG)
@@ -323,6 +330,11 @@ GCodeResult Network::DisableProtocol(unsigned int interface, NetworkProtocol pro
 				// TODO the following isn't quite right, because we shouldn't free up output buffers if another network interface is still serving this protocol.
 				MqttClient::Disable();
 				break;
+#  endif
+
+#  if SUPPORT_MODBUS_TCP
+			case ModbusTcpProtocol:
+				break;									// the responders have been terminated and they hold no shared resources
 #  endif
 
 			default:
@@ -507,6 +519,13 @@ void Network::Activate() noexcept
 	}
 # endif
 
+# if SUPPORT_MODBUS_TCP
+	for (size_t i = 0; i < NumModbusTcpConnections; ++i)
+	{
+		responders = new ModbusTcpResponder(responders);
+	}
+# endif
+
 #if SUPPORT_MULTICAST_DISCOVERY
 	MulticastResponder::Init();
 #endif
@@ -657,6 +676,11 @@ GCodeResult Network::ConfigureNetworkProtocol(GCodeBuffer& gb, const StringRef& 
 			result = MqttClient::Configure(gb, reply);
 			break;
 # endif
+# if SUPPORT_MODBUS_TCP
+		case ModbusTcpProtocol:
+			result = ModbusTcpServer::Instance().Configure(gb, reply);
+			break;
+# endif
 		default:
 			reply.printf("unsupported subcommand M586.%d", gb.GetCommandFraction());
 			result = GCodeResult::error;
@@ -734,6 +758,9 @@ void Network::Spin() noexcept
 # if SUPPORT_HTTP
 		HttpResponder::CheckSessions();		// time out any sessions that have gone away
 # endif
+# if SUPPORT_MODBUS_TCP
+		ModbusTcpServer::Instance().Spin();	// update the heartbeat register
+# endif
 
 		// Keep track of the loop time
 		const uint32_t dt = StepTimer::GetTimerTicks() - lastTime;
@@ -788,6 +815,9 @@ void Network::Diagnostics(unsigned int part, const StringRef& reply) noexcept
 # endif
 # if SUPPORT_MULTICAST_DISCOVERY
 		MulticastResponder::Diagnostics(reply);
+# endif
+# if SUPPORT_MODBUS_TCP
+		ModbusTcpServer::Instance().Diagnostics(reply);
 # endif
 		break;
 

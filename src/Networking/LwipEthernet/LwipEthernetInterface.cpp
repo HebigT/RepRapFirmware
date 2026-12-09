@@ -128,14 +128,15 @@ const char * const MdnsServiceStrings[NumSelectableProtocols] =
 #else
 	nullptr,
 #endif
-	nullptr		// MQTT is client-only, no mDNS service
+	nullptr,	// MQTT is client-only, no mDNS service
+	nullptr		// Modbus TCP is not advertised
 };
 
 #if LWIP_ALTCP_TLS
 // MDNS service strings for TLS-secured protocol variants (nullptr = none)
 const char * const MdnsTlsServiceStrings[NumSelectableProtocols] =
 {
-	"_https", "_ftps", "_telnets", nullptr, nullptr
+	"_https", "_ftps", "_telnets", nullptr, nullptr, nullptr
 };
 #endif
 
@@ -564,6 +565,19 @@ void LwipEthernetInterface::StartProtocol(NetworkProtocol protocol) noexcept
 		break;
 #endif
 
+#if SUPPORT_MODBUS_TCP
+	case ModbusTcpProtocol:
+		if (protocolEnabled[protocol])
+		{
+			for (size_t i = 0; i < NumModbusTcpConnections; ++i)
+			{
+				const SocketNumber skt = (SocketNumber)(FirstModbusTcpSocketNumber + i);
+				sockets[skt]->Init(skt, portNumbers[protocol], protocol);
+			}
+		}
+		break;
+#endif
+
 	default:
 		break;
 	}
@@ -600,6 +614,16 @@ void LwipEthernetInterface::ShutdownProtocol(NetworkProtocol protocol) noexcept
 		sockets[MqttSocketNumber]->TerminateAndDisable();
 		break;
 #endif
+
+#if SUPPORT_MODBUS_TCP
+	case ModbusTcpProtocol:
+		for (size_t i = 0; i < NumModbusTcpConnections; ++i)
+		{
+			sockets[FirstModbusTcpSocketNumber + i]->TerminateAndDisable();
+		}
+		break;
+#endif
+
 	default:
 		break;
 	}

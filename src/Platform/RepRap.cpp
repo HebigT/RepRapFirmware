@@ -12,6 +12,9 @@
 #if SUPPORT_HTTP
 # include <Networking/HttpResponder.h>
 #endif
+#if SUPPORT_MODBUS_TCP
+# include <Networking/ModbusTcp/ModbusTcpServer.h>
+#endif
 #include "Platform.h"
 #include <GCodes/GCodeBuffer/GCodeBuffer.h>
 #include <PrintMonitor/PrintMonitor.h>
@@ -270,6 +273,9 @@ constexpr ObjectModelTableEntry RepRap::objectModelTable[] =
 	{ "ledStrips",				OBJECT_MODEL_FUNC_ARRAY(9),												ObjectModelEntryFlags::none },
 #endif
 	{ "limits",					OBJECT_MODEL_FUNC(self, 2),												ObjectModelEntryFlags::none },
+#if SUPPORT_MODBUS_TCP
+	{ "modbus",					OBJECT_MODEL_FUNC_NOSELF(&ModbusTcpServer::Instance()),					ObjectModelEntryFlags::none },
+#endif
 	{ "move",					OBJECT_MODEL_FUNC(self->move),											ObjectModelEntryFlags::live },
 	// Note, 'network' is needed even if there is no networking, because it contains the machine name
 	{ "network",				OBJECT_MODEL_FUNC(self->network),										ObjectModelEntryFlags::none },
@@ -422,7 +428,7 @@ ReadWriteLock *_ecv_null RepRap::GetObjectLock(unsigned int tableNumber) const n
 constexpr uint8_t RepRap::objectModelTableDescriptor[] =
 {
 	7,																						// number of sub-tables
-	15 + ((unsigned int)HAS_MASS_STORAGE | (unsigned int)HAS_EMBEDDED_FILES | (unsigned int)HAS_SBC_INTERFACE) + SUPPORT_LED_STRIPS,	// root
+	15 + ((unsigned int)HAS_MASS_STORAGE | (unsigned int)HAS_EMBEDDED_FILES | (unsigned int)HAS_SBC_INTERFACE) + SUPPORT_LED_STRIPS + SUPPORT_MODBUS_TCP,	// root
 #if HAS_MASS_STORAGE || HAS_EMBEDDED_FILES || HAS_SBC_INTERFACE
 	7, 																						// directories
 #else

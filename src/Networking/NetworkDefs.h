@@ -10,7 +10,7 @@
 
 #include <General/IPAddress.h>
 
-#define HAS_RESPONDERS	(SUPPORT_HTTP || SUPPORT_FTP || SUPPORT_TELNET)
+#define HAS_RESPONDERS	(SUPPORT_HTTP || SUPPORT_FTP || SUPPORT_TELNET || SUPPORT_MODBUS_TCP)
 #define HAS_CLIENTS		(SUPPORT_MQTT)
 
 class NetworkBuffer;
@@ -21,16 +21,16 @@ typedef uint16_t TcpPort;
 // Network protocols
 typedef uint8_t NetworkProtocol;
 
-constexpr size_t NumSelectableProtocols = 5;	// number of network protocols that the user can select (excludes FtpDataProtocol, MdnsProtocol, AnyProtocol)
-constexpr size_t NumTcpProtocols = 6;			// the selectable protocols plus any additional TCP protocols
+constexpr size_t NumSelectableProtocols = 6;	// number of network protocols that the user can select (excludes FtpDataProtocol, MdnsProtocol, AnyProtocol)
+constexpr size_t NumTcpProtocols = 7;			// the selectable protocols plus any additional TCP protocols
 
 constexpr NetworkProtocol
 	// User-selectable protocols
-	HttpProtocol = 0, FtpProtocol = 1, TelnetProtocol = 2, MulticastDiscoveryProtocol = 3, MqttProtocol = 4,
+	HttpProtocol = 0, FtpProtocol = 1, TelnetProtocol = 2, MulticastDiscoveryProtocol = 3, MqttProtocol = 4, ModbusTcpProtocol = 5,
 	// Other TCP protocols that need listeners when we are using Lwip
-	FtpDataProtocol = 5,
+	FtpDataProtocol = 6,
 	// Remaining protocols
-	MdnsProtocol = 6, AnyProtocol = 255;
+	MdnsProtocol = 7, AnyProtocol = 255;
 
 constexpr TcpPort DefaultHttpPort = 80;
 constexpr TcpPort DefaultHttpsPort = 443;
@@ -46,6 +46,10 @@ constexpr TcpPort DefaultMulticastDiscoveryPort = 10002;	// this is actually a U
 #if SUPPORT_MQTT
 constexpr TcpPort DefaultMqttPort = 1883;
 #endif
+#if SUPPORT_MODBUS_TCP
+constexpr TcpPort DefaultModbusTcpPort = 502;
+constexpr size_t NumModbusTcpConnections = 2;		// the number of Modbus TCP clients that can be connected at the same time
+#endif
 
 constexpr TcpPort DefaultPortNumbers[NumSelectableProtocols] =
 {
@@ -57,6 +61,11 @@ constexpr TcpPort DefaultPortNumbers[NumSelectableProtocols] =
 #endif
 #if SUPPORT_MQTT
 	DefaultMqttPort,
+#else
+	0,
+#endif
+#if SUPPORT_MODBUS_TCP
+	DefaultModbusTcpPort,
 #else
 	0,
 #endif
@@ -72,6 +81,11 @@ constexpr const char *_ecv_array ProtocolNames[NumSelectableProtocols] =
 #endif
 #if SUPPORT_MQTT
 	"MQTT",
+#else
+	"",
+#endif
+#if SUPPORT_MODBUS_TCP
+	"MODBUS",
 #else
 	"",
 #endif

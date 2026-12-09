@@ -187,7 +187,7 @@ extern void *lwipRamHeap;
  * (requires the LWIP_TCP option)
  */
 #if defined(__SAME70Q20B__) || defined(__SAME70Q21B__) || defined(__SAMV71Q20B__) || defined(__SAMV71Q21B__)
-# define MEMP_NUM_TCP_PCB				10
+# define MEMP_NUM_TCP_PCB				12		// was 10; two more for the Modbus TCP server connections
 #else
 # define MEMP_NUM_TCP_PCB				9
 #endif

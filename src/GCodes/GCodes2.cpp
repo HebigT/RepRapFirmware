@@ -29,6 +29,9 @@
 #include <Hardware/SoftwareReset.h>
 #include <Hardware/ExceptionHandlers.h>
 #include <Networking/Network.h>
+#if SUPPORT_MODBUS_TCP
+# include <Networking/ModbusTcp/ModbusTcpServer.h>
+#endif
 #include <Version.h>
 
 #if SUPPORT_IOBITS
@@ -2907,10 +2910,24 @@ bool GCodes::HandleMcode(GCodeBuffer& gb, const StringRef& reply) THROWS(GCodeEx
 				// For case 226, see case 25
 
 			case 260:	// I2C send, also M261.1 Modbus write registers
+#if SUPPORT_MODBUS_TCP
+				if (gb.GetCommandFraction() == 5)
+				{
+					result = ModbusTcpServer::Instance().WriteLocal(gb, reply);		// M260.5 write to our own Modbus TCP server tables
+					break;
+				}
+#endif
 				result = platform.SendI2cOrModbus(gb, reply);
 				break;
 
 			case 261:	// I2C receive, also M261.1 Modbus read registers
+#if SUPPORT_MODBUS_TCP
+				if (gb.GetCommandFraction() == 5)
+				{
+					result = ModbusTcpServer::Instance().ReadLocal(gb, reply);		// M261.5 read from our own Modbus TCP server tables
+					break;
+				}
+#endif
 				result = platform.ReceiveI2cOrModbus(gb, reply);
 				break;
 

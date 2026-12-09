@@ -1,0 +1,101 @@
+# Builds the Duet 3 MB6HC firmware with the Modbus TCP server, and runs the host tests of the Modbus core.
+#
+# The libraries are checked out at the exact commits that Duet3D's RepRapFirmware 3.7.1 release was built with
+# (from the 3.7.1 tag of Duet3D/DuetFirmware), and the toolchain is the one that release used.
+# The firmware image is attached to each run as the artifact "Duet3Firmware_MB6HC-<commit>": download it from the run's
+# Summary page and upload Duet3Firmware_MB6HC.bin to the Duet in DWC (System > Upload System Files).
+
+name: Modbus TCP firmware build
+
+on:
+  push:
+    branches:
+      - 'modbus-tcp'
+      - 'modbus-**'
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  ARM_GNU_TOOLCHAIN_VERSION: 15.2.rel1
+
+jobs:
+  host-tests:
+    name: Host tests (Modbus core)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Unit tests and end-to-end socket tests
+        run: make -C Tools/ModbusTcpTests e2e
+
+  firmware:
+    name: Build Duet3_MB6HC
+    runs-on: ubuntu-24.04
+    steps:
+      # RepRapFirmware's Makefile looks for the libraries and the toolchain next to the RepRapFirmware folder
+      - uses: actions/checkout@v7
+        with:
+          path: RepRapFirmware
+
+      - name: Check out the libraries used by RepRapFirmware 3.7.1
+        run: |
+          set -eu
+          checkout() {
+            mkdir -p "$1"
+            git -C "$1" init -q
+            git -C "$1" fetch -q --depth 1 "https://github.com/Duet3D/$1" "$2"
+            git -C "$1" checkout -q FETCH_HEAD
+            echo "$1 $(git -C "$1" rev-parse --short HEAD)"
+          }
+          checkout CANlib               96c1333c0c204938d82a9245a502e6a9dd18603f
+          checkout CoreN2G              5b987fc1cfc194d23179c134537b36490b64ead9
+          checkout FreeRTOS             980af1090f98f1c6cfbf682918194e9d4fc1a7e5
+          checkout LibMbedTls           80d9d531795dd52260005981e860cd4cafca812a
+          checkout LibTinyusb           f387c8a1d94b8cbf76ca0ac9240458bd1477b7ea
+          checkout RRFLibraries         9e26f08dc96e614cb32e70af69b47fcaf4f94b40
+          checkout WiFiSocketServerRTOS ed11266c0e0b6e8058b14b93b8e8ed2e8ce40215
+
+      - name: Install the ARM GNU toolchain
+        run: |
+          set -eu
+          name="arm-gnu-toolchain-${ARM_GNU_TOOLCHAIN_VERSION}-x86_64-arm-none-eabi"
+          curl -fsSL --retry 3 "https://developer.arm.com/-/media/Files/downloads/gnu/${ARM_GNU_TOOLCHAIN_VERSION}/binrel/${name}.tar.xz" -o toolchain.tar.xz
+          tar -xJf toolchain.tar.xz
+          rm toolchain.tar.xz
+          "${name}/bin/arm-none-eabi-gcc" --version | head -n 1
+
+      - name: Build
+        run: |
+          make -C RepRapFirmware -j"$(nproc)" Duet3_MB6HC \
+            LIBRARIES_DIR="$GITHUB_WORKSPACE" \
+            CROSS_COMPILE="$GITHUB_WORKSPACE/arm-gnu-toolchain-${ARM_GNU_TOOLCHAIN_VERSION}-x86_64-arm-none-eabi/bin/arm-none-eabi-" \
+            CRC_APPENDER="$GITHUB_WORKSPACE/RepRapFirmware/Tools/CrcAppender/linux-x86_64/CrcAppender"
+
+      - name: Collect the firmware image
+        id: collect
+        run: |
+          set -eu
+          short=$(git -C RepRapFirmware rev-parse --short HEAD)
+          mkdir out
+          cp RepRapFirmware/Duet3_MB6HC/Duet3Firmware_MB6HC.bin out/
+          cp RepRapFirmware/Duet3_MB6HC/Duet3Firmware_MB6HC.map out/
+          echo "short=$short" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Duet3Firmware_MB6HC.bin ($short)"
+            echo '```'
+            arm-gnu-toolchain-${ARM_GNU_TOOLCHAIN_VERSION}-x86_64-arm-none-eabi/bin/arm-none-eabi-size RepRapFirmware/Duet3_MB6HC/Duet3Firmware_MB6HC.elf
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Duet3Firmware_MB6HC-${{ steps.collect.outputs.short }}
+          path: out/
+          if-no-files-found: error

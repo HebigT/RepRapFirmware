@@ -128,6 +128,12 @@ bool LwipSocket::AcceptConnection(altcp_pcb *pcb) noexcept
 		altcp_err(pcb, conn_err);
 		altcp_recv(pcb, conn_recv);
 		altcp_sent(pcb, conn_sent);
+#if SUPPORT_MODBUS_TCP
+		if (protocol == ModbusTcpProtocol)
+		{
+			altcp_nagle_disable(pcb);			// send each small Modbus response at once, even if the client has not yet acknowledged the previous one
+		}
+#endif
 		return true;
 	}
 	return false;

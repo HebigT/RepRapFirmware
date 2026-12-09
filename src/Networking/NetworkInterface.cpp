@@ -13,7 +13,7 @@ NetworkInterface::NetworkInterface() noexcept
 {
 	static constexpr TcpPort DefaultTlsPortNumbers[NumSelectableProtocols] =
 	{
-		DefaultHttpsPort, DefaultFtpsPort, DefaultTelnetsPort, 0, 0
+		DefaultHttpsPort, DefaultFtpsPort, DefaultTelnetsPort, 0, 0, 0
 	};
 	for (size_t i = 0; i < NumSelectableProtocols; ++i)
 	{
@@ -50,8 +50,18 @@ GCodeResult NetworkInterface::EnableProtocol(NetworkProtocol protocol, int port,
 #if SUPPORT_MQTT
 		|| protocol == MqttProtocol
 #endif
+#if SUPPORT_MODBUS_TCP
+		|| protocol == ModbusTcpProtocol
+#endif
 		)
 	{
+#if SUPPORT_MODBUS_TCP
+		if (protocol == ModbusTcpProtocol && (IsWiFiInterface() || secure > 0))
+		{
+			reply.copy("Modbus TCP is only supported without TLS on the Ethernet interface");
+			return GCodeResult::error;
+		}
+#endif
 		if (secure > 0)
 		{
 			// Enabling TLS variant: P parameter sets the secure port, plain port unchanged
@@ -137,6 +147,9 @@ GCodeResult NetworkInterface::DisableProtocol(NetworkProtocol protocol, const St
 #if SUPPORT_MQTT
 			|| protocol == MqttProtocol
 #endif
+#if SUPPORT_MODBUS_TCP
+			|| protocol == ModbusTcpProtocol
+#endif
 	)
 	{
 		MutexLocker lock(interfaceMutex);
@@ -194,6 +207,11 @@ GCodeResult NetworkInterface::ReportProtocols(const StringRef& reply) const noex
 #endif
 #if !SUPPORT_MQTT
 		if (i == MqttProtocol) { continue; }
+#endif
+#if SUPPORT_MODBUS_TCP
+		if (i == ModbusTcpProtocol && IsWiFiInterface()) { continue; }
+#else
+		if (i == ModbusTcpProtocol) { continue; }
 #endif
 		ReportOneProtocol(i, reply);
 	}

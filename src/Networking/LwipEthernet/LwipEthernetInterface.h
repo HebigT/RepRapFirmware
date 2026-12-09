@@ -28,9 +28,16 @@ const SocketNumber TelnetSocketNumber = 7;
 
 #if SUPPORT_MQTT
 const SocketNumber MqttSocketNumber = 8;
-const size_t NumEthernetSockets = 9;
+const size_t NumSocketsBeforeModbus = 9;
 #else
-const size_t NumEthernetSockets = 8;
+const size_t NumSocketsBeforeModbus = 8;
+#endif
+
+#if SUPPORT_MODBUS_TCP
+const SocketNumber FirstModbusTcpSocketNumber = NumSocketsBeforeModbus;		// one socket per Modbus TCP client
+const size_t NumEthernetSockets = NumSocketsBeforeModbus + NumModbusTcpConnections;
+#else
+const size_t NumEthernetSockets = NumSocketsBeforeModbus;
 #endif
 
 
