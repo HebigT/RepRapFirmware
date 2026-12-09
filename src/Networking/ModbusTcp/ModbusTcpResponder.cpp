@@ -12,6 +12,12 @@
 #include <Networking/Socket.h>
 #include <General/IP4String.h>
 
+// Flash on the MB6HC is nearly full, and none of this code is speed-critical (it handles a few requests per PLC scan), so optimise it for size.
+// This only affects functions defined below; the RRF headers included above keep the project-wide -O2.
+#if defined(__GNUC__) && !defined(__clang__)
+# pragma GCC optimize ("Os")
+#endif
+
 ModbusTcpResponder *_ecv_null ModbusTcpResponder::instances[NumModbusTcpConnections] = { nullptr };
 size_t ModbusTcpResponder::numInstances = 0;
 

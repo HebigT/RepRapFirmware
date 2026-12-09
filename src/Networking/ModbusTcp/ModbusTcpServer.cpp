@@ -14,6 +14,12 @@
 #include <Platform/RepRap.h>
 #include <Version.h>
 
+// Flash on the MB6HC is nearly full, and none of this code is speed-critical (it handles a few requests per PLC scan), so optimise it for size.
+// This only affects functions defined below; the RRF headers included above keep the project-wide -O2.
+#if defined(__GNUC__) && !defined(__clang__)
+# pragma GCC optimize ("Os")
+#endif
+
 using ModbusCore::Table;
 
 static ModbusTcpServer theServer;
