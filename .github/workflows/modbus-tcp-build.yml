@@ -89,8 +89,12 @@ jobs:
           cp RepRapFirmware/Duet3_MB6HC/Duet3Firmware_MB6HC.bin out/
           cp RepRapFirmware/Duet3_MB6HC/Duet3Firmware_MB6HC.map out/
           echo "short=$short" >> "$GITHUB_OUTPUT"
+          binSize=$(stat -c %s out/Duet3Firmware_MB6HC.bin)
+          freeFlash=$((0x100000 - binSize))			# the SAME70Q20B has 1MB of flash
+          echo "Image size $binSize bytes, $freeFlash bytes of flash free"
           {
             echo "### Duet3Firmware_MB6HC.bin ($short)"
+            echo "Image size $binSize bytes, **$freeFlash bytes of flash free**"
             echo '```'
             arm-gnu-toolchain-${ARM_GNU_TOOLCHAIN_VERSION}-x86_64-arm-none-eabi/bin/arm-none-eabi-size RepRapFirmware/Duet3_MB6HC/Duet3Firmware_MB6HC.elf
             echo '```'
