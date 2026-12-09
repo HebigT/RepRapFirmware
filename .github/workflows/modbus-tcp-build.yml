@@ -100,6 +100,12 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Flash use by folder and library
+        run: |
+          python3 RepRapFirmware/Tools/ModbusTcpTests/flash_usage.py out/Duet3Firmware_MB6HC.map 2 | tee -a flash-usage.txt
+          echo "--- src/Networking in more detail"
+          python3 RepRapFirmware/Tools/ModbusTcpTests/flash_usage.py out/Duet3Firmware_MB6HC.map 3 | grep -E "Networking|total"
+
       - uses: actions/upload-artifact@v7
         with:
           name: Duet3Firmware_MB6HC-${{ steps.collect.outputs.short }}
