@@ -84,7 +84,7 @@ constexpr uint32_t IAP_IMAGE_START = 0x20458000;		// last 32kb of RAM on a SAME7
 #endif
 
 #define SUPPORT_TELNET			1
-#define SUPPORT_MQTT			1
+#define SUPPORT_MQTT			0					// was 1; removed to make room in flash for the Modbus TCP server
 #define SUPPORT_ASYNC_MOVES		1
 #define SUPPORT_BRAKE_PWM		1
 #define SUPPORT_KEEPOUT_ZONES	1

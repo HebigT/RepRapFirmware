@@ -254,3 +254,4 @@ Any Modbus tool works too, e.g. `modpoll -m tcp -t 4 -r 1 -c 10 <duet-ip>` reads
 - Modbus TCP has no authentication or encryption. The server isn't available on WiFi or with TLS.
 - Table sizes are fixed at build time (`ModbusCore.h`). They use about 2.6 KB of RAM, plus about 1 KB per connection.
 - Two lwIP connection slots were added for the server connections (`MEMP_NUM_TCP_PCB` 10 → 12).
+- **The MQTT client is removed from this build** (`SUPPORT_MQTT` 0 in `Pins_Duet3_MB6HC.h`) to make room in flash: stock 3.7.1 leaves only about 9 KB of the 1 MB free, and the Modbus server needs about 8.8 KB. `M586 P4`, `M586.4` and `M118 P6` are therefore not available. The CI summary reports the free flash after each build.
