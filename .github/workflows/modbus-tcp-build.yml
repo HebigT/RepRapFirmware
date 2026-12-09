@@ -52,6 +52,8 @@ jobs:
             git -C "$1" init -q
             git -C "$1" fetch -q --depth 1 "https://github.com/Duet3D/$1" "$2"
             git -C "$1" checkout -q FETCH_HEAD
+            # LibTinyusb and LibMbedTls have submodules of their own (CoreN2G's pico-sdk is marked update = none and is skipped)
+            git -C "$1" submodule update -q --init --recursive --depth 1
             echo "$1 $(git -C "$1" rev-parse --short HEAD)"
           }
           checkout CANlib               96c1333c0c204938d82a9245a502e6a9dd18603f
